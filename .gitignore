@@ -1,3 +1,13 @@
 venv
 .vscode
 *.pyc
+*.log
+*.tmp
+data/
+__pycache__/
+.ipynb_checkpoints/
+.idea/
+
+# Ignore all dotfiles and dotdirectories
+.*
+*/.*

@@ -1,0 +1,6 @@
+pydantic
+pysilero==0.1.0
+numpy==1.26.3
+soundfile
+pydantic_settings
+websockets==12.0
