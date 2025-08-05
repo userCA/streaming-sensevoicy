@@ -40,7 +40,3 @@ class EventHandlerFactory:
         if event_type not in self._handlers:
             raise ValueError(f"No handler registered for event type: {event_type}")
         return self._handlers[event_type]
-    
-    def get_audio_data_handler(self) -> EventHandler:
-        """Get audio data handler"""
-        return AudioProcessingHandler(self.container)

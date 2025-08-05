@@ -4,8 +4,8 @@ from abc import ABC, abstractmethod
 from sensevoice.streaming_sensevoice import StreamingSenseVoice
 
 logger = logging.getLogger(__name__)
-from ..core.models import AudioProcessor, VADProcessor
-from .processors import MockProcessor, SenseVoiceProcessor, SileroVADProcessor
+from ..core.models import AudioProcessor
+from .processors import MockProcessor, SenseVoiceProcessor
 
 class AbstractProcessorFactory(ABC):
     """Abstract base class for processor factories"""
@@ -15,10 +15,7 @@ class AbstractProcessorFactory(ABC):
         """Create an audio processor"""
         pass
 
-    @abstractmethod
-    def create_vad_processor(self, threshold: float = 0.5, min_silence_duration_ms: int = 550) -> VADProcessor:
-        """Create a VAD processor"""
-        pass
+
 
 
 class MockProcessorFactory(AbstractProcessorFactory):
@@ -28,9 +25,7 @@ class MockProcessorFactory(AbstractProcessorFactory):
         logger.info("Creating MockProcessor")
         return MockProcessor()
 
-    def create_vad_processor(self, threshold: float = 0.5, min_silence_duration_ms: int = 550) -> VADProcessor:
-        """Create a mock VAD processor"""
-        return SileroVADProcessor(threshold, min_silence_duration_ms)
+
 
 
 class SenseVoiceProcessorFactory(AbstractProcessorFactory):
@@ -49,9 +44,7 @@ class SenseVoiceProcessorFactory(AbstractProcessorFactory):
         logger.info(f"Creating SenseVoiceProcessor: {self.model_path}")
         return SenseVoiceProcessor(self.model_path, self.device)
 
-    def create_vad_processor(self, threshold: float = 0.5, min_silence_duration_ms: int = 550) -> VADProcessor:
-        """Create a Silero VAD processor"""
-        return SileroVADProcessor(threshold, min_silence_duration_ms)
+
 
 
 class ProcessorFactory:
@@ -69,7 +62,3 @@ class ProcessorFactory:
     def create_audio_processor(self) -> AudioProcessor:
         """Create audio processor using the configured factory"""
         return self.factory.create_audio_processor()
-    
-    def create_vad_processor(self, threshold: float = 0.5, min_silence_duration_ms: int = 550) -> VADProcessor:
-        """Create VAD processor using the configured factory"""
-        return self.factory.create_vad_processor(threshold, min_silence_duration_ms)

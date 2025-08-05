@@ -1,6 +1,7 @@
 import asyncio
 import websockets
 import json
+import base64
 import soundfile as sf
 import numpy as np
 from pydub import AudioSegment
@@ -228,9 +229,6 @@ class RealtimeAudioClient:
             await self.protocol.configure({
                 "sample_rate": 16000,
                 "chunk_duration": 0.1,
-                "enable_vad": True,
-                "vad_threshold": 0.5,
-                "vad_min_silence_duration_ms": 550,
                 "use_mock": True
             })
             await asyncio.sleep(0.5)
@@ -302,12 +300,9 @@ class AudioWebSocketClient:
                 chunk = audio[i:i + chunk_duration_ms]
                 
                 buffer = io.BytesIO()
-                chunk.export(buffer, format="mp3", bitrate="128k")
-                chunks.append({
-                    "type": "audio_data",
-                    "data": buffer.getvalue(),
-                    "is_final": False
-                })
+                # 直接导出原始PCM数据
+                # chunk.export(buffer, format="mp3", bitrate="128k")
+                chunks.append(chunk.raw_data)
                 buffer.close()
             
             print(f"📁 音频文件已分割为 {len(chunks)} 个块")
@@ -325,9 +320,19 @@ class AudioWebSocketClient:
         
         print("🎵 开始发送音频数据...")
         
-        for i, chunk in enumerate(chunks):
+        for i, chunk_data in enumerate(chunks):
             try:
-                await self.websocket.send(json.dumps(chunk))
+                # 将原始PCM数据编码为Base64字符串
+                encoded_data = base64.b64encode(chunk_data).decode('utf-8')
+                
+                # 构建JSON消息
+                message = {
+                    "type": "audio_data",
+                    "data": encoded_data,
+                    "is_final": False
+                }
+                
+                await self.websocket.send(json.dumps(message))
                 print(f"📤 已发送第 {i+1}/{len(chunks)} 个音频块")
                 await asyncio.sleep(0.1)  # 模拟实时发送
             except Exception as e:
@@ -364,10 +369,7 @@ class AudioWebSocketClient:
             print(f"{status}: {text}")
             print(f"   时间戳: {timestamps}")
             
-        elif data.get("type") == "VADEvent":
-            is_active = data["is_active"]
-            status = "🎤 检测到语音" if is_active else "🔇 语音结束"
-            print(f"VAD: {status}")
+
         else:
             print(f"📨 收到其他类型消息: {data.get('type')} - {data}")
     
@@ -377,10 +379,7 @@ class AudioWebSocketClient:
             "type": "configure",
             "config": {
                 "sample_rate": 16000,
-                "chunk_duration": 0.1,
-                "enable_vad": True,
-                "vad_threshold": 0.5,
-                "vad_min_silence_duration_ms": 550
+                "chunk_duration": 0.1
             }
         }
         await self.websocket.send(json.dumps(config_event))

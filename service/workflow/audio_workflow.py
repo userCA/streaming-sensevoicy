@@ -3,10 +3,8 @@ Dedicated audio data processor
 """
 
 import logging
-import io
 from typing import TYPE_CHECKING
 import numpy as np
-import soundfile as sf
 
 from ..core.base import ServiceContainer
 from ..core.models import (
@@ -19,20 +17,26 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 class AudioProcessingWorkflow:
-    """Dedicated audio data processor - Single Responsibility for audio processing"""
+    """Dedicated audio data processor"""
     
     def __init__(self, audio_config: AudioConfig, service_container: ServiceContainer):
         self.config = audio_config
         self.service_container = service_container
-        # Get processors from service container (configuration handled internally)
+        # Get audio processor from service container
         self.audio_processor = self.service_container.get_audio_processor()
-        self.vad_processor = self.service_container.get_vad_processor(self.config)
         self.audio_buffer = np.array([], dtype=np.float32)
         self.chunk_size = int(audio_config.chunk_duration * audio_config.sample_rate)
+        
+        logger.info("AudioProcessingWorkflow initialized for direct audio processing")
+        self.session = None
     
-    async def process(self, audio_chunk: np.ndarray, session: 'Session'):
-        """Process incoming audio chunk"""
+    async def process(self, audio_chunk: bytes, session: 'Session'):
+        """Process incoming audio chunk directly"""
         try:
+            self.session = session
+            
+            # Convert bytes to numpy array
+            audio_chunk = np.frombuffer(audio_chunk, dtype=np.int16)
             # Convert int16 to float32 if necessary
             if audio_chunk.dtype == np.int16:
                 samples = audio_chunk.astype(np.float32) / 32768.0
@@ -41,7 +45,7 @@ class AudioProcessingWorkflow:
             
             # Add to buffer and process
             self.audio_buffer = np.concatenate((self.audio_buffer, samples))
-            await self._process_audio_chunks(session)
+            await self._process_audio_chunks(session, False)
             
         except Exception as e:
             logger.error(f"Audio processing error: {e}")
@@ -50,48 +54,39 @@ class AudioProcessingWorkflow:
                 message=str(e)
             ))
     
-    async def _process_audio_chunks(self, session: 'Session'):
-        """Process audio chunks"""
+    async def _process_audio_chunks(self, session: 'Session', is_final: bool = False):
+        """Process audio chunks directly with the model"""
         while len(self.audio_buffer) >= self.chunk_size:
             chunk = self.audio_buffer[:self.chunk_size]
             self.audio_buffer = self.audio_buffer[self.chunk_size:]
             
-            if self.config.enable_vad and self.vad_processor:
-                await self._process_with_vad(chunk, session)
-            else:
-                await self._process_without_vad(chunk, session)
-    
-    async def _process_with_vad(self, chunk: np.ndarray, session: 'Session'):
-        """Process audio chunk with VAD"""
-        if self.vad_processor is None:
-            raise ValueError("VAD processor not initialized")
-        
-        for speech_dict, speech_samples in self.vad_processor.process(chunk):
-            if "start" in speech_dict:
-                self.audio_processor.reset()
-            
-            is_final = "end" in speech_dict
-            
-            # Process with audio processor
-            async for result in self.audio_processor.process(speech_samples, is_final):
-                if result.get("text"):
+            # Direct model processing
+            async for result in self.audio_processor.process(chunk, False):
+                if result["text"]:
                     await session.send_event(TranscriptionEvent(
                         data=TranscriptionResult(
                             text=result["text"],
-                            is_final=is_final
-                        ) 
+                            is_final=False
+                        )
                     ))
+        
+        # Process remaining buffer when finalizing
+        if is_final and len(self.audio_buffer) > 0:
+            # Send remaining audio with is_final=True to flush model buffer
+            async for result in self.audio_processor.process(self.audio_buffer, True):
+                if result["text"]:
+                    await session.send_event(TranscriptionEvent(
+                        data=TranscriptionResult(
+                            text=result["text"],
+                            is_final=True
+                        )
+                    ))
+            self.audio_buffer = np.array([], dtype=np.float32)
     
-    async def _process_without_vad(self, chunk: np.ndarray, session: 'Session'):
-        """Process audio chunk without VAD"""
-        async for result in self.audio_processor.process(chunk, False):
-            if result["text"]:
-                await session.send_event(TranscriptionEvent(
-                    data=TranscriptionResult(
-                        text=result["text"],
-                        is_final=False
-                    )
-                ))
+    async def finalize(self, session: 'Session'):
+        """Finalize processing and flush remaining audio buffer"""
+        if len(self.audio_buffer) > 0:
+            await self._process_audio_chunks(session, is_final=True)
     
     def reset(self):
         """Reset audio processor state"""

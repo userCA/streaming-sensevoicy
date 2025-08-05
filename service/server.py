@@ -36,6 +36,7 @@ class WebSocketMessageRouter:
             
             logger.info(f"Received event: {event_type}")
             handler = self.event_factory.get_handler(event_type)
+            
             if handler:
                 await handler.handle(event_data, session)
             else:

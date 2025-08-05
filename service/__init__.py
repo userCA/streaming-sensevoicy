@@ -18,6 +18,5 @@ __all__ = [
     'EventHandlerFactory',
     'ServiceContainer',  # New dependency injection container
     'SenseVoiceProcessor',
-    'SileroVADProcessor',
     'ProcessorFactory'
 ]

@@ -1,17 +1,17 @@
-"""Audio and VAD processors - Domain-specific implementations"""
+"""Audio processors - Domain-specific implementations"""
 
 from abc import ABC, abstractmethod
 from math import log
 from typing import Dict, Any, AsyncIterator, Iterator
 import numpy as np
-from pysilero import VADIterator
+
 import logging
 import time
 import sys
 
 logger = logging.getLogger(__name__)
 
-from ..core.models import AudioProcessor, VADProcessor
+from ..core.models import AudioProcessor
 
 from sensevoice.streaming_sensevoice import StreamingSenseVoice
 STREAMING_SENSEVOICE_AVAILABLE = True
@@ -55,21 +55,5 @@ class MockProcessor(AudioProcessor):
 
     def reset(self) -> None:
         logger.info("MockProcessor reset method invoked.")
-
-
-class SileroVADProcessor(VADProcessor):
-    """Silero VAD implementation (Single Responsibility)"""
-    
-    def __init__(self, threshold: float = 0.5, min_silence_duration_ms: int = 550):
-        logger.info("初始化vad")
-        self.vad_iterator = VADIterator(
-            version="v5",
-            threshold=threshold,
-            min_silence_duration_ms=min_silence_duration_ms
-        )
-    
-    def process(self, audio_chunk: np.ndarray) -> Iterator[tuple]:
-        """Process audio chunk with VAD"""
-        return self.vad_iterator(audio_chunk)
 
 

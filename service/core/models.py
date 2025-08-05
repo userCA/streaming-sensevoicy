@@ -27,9 +27,6 @@ class AudioConfig(BaseModel):
     """Audio processing configuration"""
     sample_rate: int = 16000
     chunk_duration: float = 0.1
-    enable_vad: bool = True
-    vad_threshold: float = 0.5
-    vad_min_silence_duration_ms: int = 550
 
 
 # Event System
@@ -109,15 +106,6 @@ class AudioProcessor(ABC):
     @abstractmethod
     def reset(self) -> None:
         """Reset processor state"""
-        pass
-
-
-class VADProcessor(ABC):
-    """Abstract interface for Voice Activity Detection"""
-    
-    @abstractmethod
-    def process(self, audio_chunk: np.ndarray) -> Iterator[tuple]:
-        """Process audio chunk and return VAD results"""
         pass
 
 

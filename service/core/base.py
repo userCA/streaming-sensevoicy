@@ -4,7 +4,7 @@ import logging
 
 logger = logging.getLogger(__name__)
 
-from .models import AudioProcessor, VADProcessor
+from .models import AudioProcessor
 from ..processor.factory import ProcessorFactory
 
 
@@ -31,15 +31,7 @@ class ServiceContainer:
         """Get or create audio processor with proper dependency injection"""
         return self.get_processor_factory().create_audio_processor()
     
-    def get_vad_processor(self, audio_config: 'AudioConfig') -> VADProcessor:
-        """Get or create VAD processor based on audio config"""
-        if not audio_config.enable_vad:
-            return None
-        
-        return self.get_processor_factory().create_vad_processor(
-            threshold=audio_config.vad_threshold,
-            min_silence_duration_ms=audio_config.vad_min_silence_duration_ms
-        )
+
     
     def get_session_manager(self) -> 'SessionManager':
         """Get session manager instance"""

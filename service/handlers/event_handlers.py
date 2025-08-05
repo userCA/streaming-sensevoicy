@@ -107,13 +107,8 @@ class AudioProcessingHandler(EventHandler):
             # The audio data is expected to be a base64 encoded string
             decoded_data = base64.b64decode(audio_data)
             
-            # Convert binary data to numpy array
-            buffer = io.BytesIO(decoded_data)
-            samples, sr = sf.read(buffer, dtype="int16")
-            buffer.close()
-            
             # Process the audio chunk
-            await session.audio_data_processor.process(samples, session)
+            await session.audio_data_processor.process(decoded_data, session)
 
         except binascii.Error as e:
             logger.error(f"Base64 decoding error: {e}")

@@ -74,6 +74,11 @@ class Session:
         """Stop audio streaming"""
         if self.state != SessionState.STREAMING:
             logger.warning(f"Attempting to stop non-streaming session {self.session_id}")
+            return
+        
+        # Finalize audio processing to flush remaining buffer
+        if hasattr(self, 'audio_data_processor') and self.audio_data_processor:
+            await self.audio_data_processor.finalize(self)
 
         self.state = SessionState.STOPPED
         status_event = StatusEvent(
