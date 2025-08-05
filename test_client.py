@@ -9,7 +9,10 @@ import time
 import os
 from abc import ABC, abstractmethod
 from typing import List, AsyncIterator, Optional
+import logging
 
+logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
+logger = logging.getLogger(__name__)
 
 # 单一职责：音频处理
 class AudioProcessor:
@@ -155,6 +158,7 @@ class MessageHandler:
     
     def handle_message(self, data: dict):
         """处理服务器消息"""
+        logger.info(f"收到消息: {data}")
         message_type = data.get("type")
         
         if message_type == "transcription":
@@ -241,7 +245,7 @@ class RealtimeAudioClient:
             print("🎵 开始发送音频数据...")
             for i, chunk in enumerate(chunks):
                 await self.protocol.send_audio_chunk(chunk)
-                print(f"📤 已发送第 {i+1}/{len(chunks)} 个音频块")
+                logger.info(f"📤 已发送第 {i+1}/{len(chunks)} 个音频块")
                 await asyncio.sleep(0.1)
             
             # 7. 停止流

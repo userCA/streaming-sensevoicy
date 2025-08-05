@@ -77,7 +77,6 @@ class AudioProcessingWorkflow:
                 if result.get("text"):
                     await session.send_event(TranscriptionEvent(
                         data=TranscriptionResult(
-                            timestamps=result["timestamps"],
                             text=result["text"],
                             is_final=is_final
                         ) 
@@ -89,7 +88,6 @@ class AudioProcessingWorkflow:
             if result["text"]:
                 await session.send_event(TranscriptionEvent(
                     data=TranscriptionResult(
-                        timestamps=result["timestamps"],
                         text=result["text"],
                         is_final=False
                     )

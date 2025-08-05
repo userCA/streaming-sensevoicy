@@ -74,7 +74,6 @@ class ConfigureEvent(BaseEvent):
 
 class TranscriptionResult(BaseModel):
     """Transcription result data"""
-    timestamps: list[list[int]]  # List of [start, end] timestamp pairs
     text: str
     is_final: bool = False
 
